@@ -5,6 +5,10 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.media.projection.MediaProjectionManager
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
@@ -17,6 +21,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import com.vsu.upscaler.services.OverlayService
+import com.vsu.upscaler.services.ScreenUpscalerService
 import com.vsu.upscaler.ui.DiagnosticsScreen
 import com.vsu.upscaler.ui.GameProfilesScreen
 import com.vsu.upscaler.ui.HomeScreen
@@ -24,9 +29,24 @@ import com.vsu.upscaler.viewmodel.MainViewModel
 
 class MainActivity : ComponentActivity() {
     private val viewModel: MainViewModel by viewModels()
+    private lateinit var screenCaptureLauncher: ActivityResultLauncher<Intent>
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        screenCaptureLauncher = registerForActivityResult(
+            ActivityResultContracts.StartActivityForResult()
+        ) { result ->
+            val captureData = result.data
+            if (result.resultCode == RESULT_OK && captureData != null) {
+                val serviceIntent = Intent(this, ScreenUpscalerService::class.java).apply {
+                    action = ScreenUpscalerService.ACTION_START
+                    putExtra(ScreenUpscalerService.EXTRA_RESULT_CODE, result.resultCode)
+                    putExtra(ScreenUpscalerService.EXTRA_RESULT_DATA, captureData)
+                }
+                ContextCompat.startForegroundService(this, serviceIntent)
+            }
+        }
 
         setContent {
             MaterialTheme {
@@ -68,6 +88,7 @@ class MainActivity : ComponentActivity() {
                 when (selectedTab) {
                     0 -> HomeScreen(
                         uiState = uiState,
+                        onStartScreenUpscaler = { requestScreenUpscaler() },
                         onToggleOverlay = { active ->
                             viewModel.toggleOverlay(active)
                             handleOverlayToggle(active)
@@ -89,6 +110,20 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    private fun requestScreenUpscaler() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
+            startActivity(
+                Intent(
+                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:" + packageName)
+                )
+            )
+            return
+        }
+        val manager = getSystemService(MediaProjectionManager::class.java)
+        screenCaptureLauncher.launch(manager.createScreenCaptureIntent())
     }
 
     private fun handleOverlayToggle(active: Boolean) {

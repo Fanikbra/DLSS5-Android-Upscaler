@@ -21,6 +21,7 @@ import com.vsu.upscaler.viewmodel.MainUiState
 @Composable
 fun HomeScreen(
     uiState: MainUiState,
+    onStartScreenUpscaler: () -> Unit,
     onToggleOverlay: (Boolean) -> Unit,
     onRequestUsagePermission: () -> Unit
 ) {
@@ -118,6 +119,30 @@ fun HomeScreen(
                     Text(text = "SoC Thermal State (PowerManager API)", fontSize = 12.sp, color = MaterialTheme.colorScheme.outline)
                     Text(text = text, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                 }
+            }
+        }
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text("External Screen Upscaler", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    "Captures the display with Android permission, then runs VSU EASU-style reconstruction + CAS on the GPU.",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.outline
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Button(onClick = onStartScreenUpscaler, modifier = Modifier.fillMaxWidth()) {
+                    Text("Start external EASU + CAS")
+                }
+                Text(
+                    "Stop from the persistent VSU capture notification. This overlay processes the screen; it does not boost in-game FPS.",
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.outline
+                )
             }
         }
 
