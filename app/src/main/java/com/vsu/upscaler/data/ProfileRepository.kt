@@ -78,4 +78,11 @@ class ProfileRepository(context: Context) {
         prefs.edit().putString("profiles_json", array.toString()).apply()
     }
 }
-
+GameProfile(
+    "com.feralinteractive.hitmanabsolution_android",
+    "Hitman: Absolution",
+    1.33f,
+    0.80f,
+    true,
+    true
+)
