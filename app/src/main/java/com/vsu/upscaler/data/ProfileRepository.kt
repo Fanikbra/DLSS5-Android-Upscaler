@@ -16,7 +16,8 @@ class ProfileRepository(context: Context) {
         GameProfile("com.dts.freefireth", "Free Fire India", 1.33f, 0.85f, true, true),
         GameProfile("com.pubg.imobile", "BGMI (Battlegrounds India)", 1.25f, 0.80f, true, true),
         GameProfile("com.activision.callofduty.shooter", "Call of Duty: Mobile", 1.20f, 0.75f, true, false),
-        GameProfile("com.miHoYo.GenshinImpact", "Genshin Impact", 1.50f, 0.90f, true, true)
+        GameProfile("com.miHoYo.GenshinImpact", "Genshin Impact", 1.50f, 0.90f, true, true),
+        GameProfile("com.feralinteractive.hitmanabsolution_android", "Hitman: Absolution", 1.33f, 0.80f, true, true)
     )
 
     private val _profilesFlow = MutableStateFlow<List<GameProfile>>(loadProfiles())
@@ -39,6 +40,20 @@ class ProfileRepository(context: Context) {
                         isVulkanNative = obj.optBoolean("isVulkanNative", true)
                     )
                 )
+            }
+            // Add Hitman to existing installations without removing saved profiles or settings.
+            if (list.none { it.packageName == "com.feralinteractive.hitmanabsolution_android" }) {
+                list.add(
+                    GameProfile(
+                        "com.feralinteractive.hitmanabsolution_android",
+                        "Hitman: Absolution",
+                        1.33f,
+                        0.80f,
+                        true,
+                        true
+                    )
+                )
+                persistProfiles(list)
             }
             list
         } catch (e: Exception) {
@@ -78,11 +93,3 @@ class ProfileRepository(context: Context) {
         prefs.edit().putString("profiles_json", array.toString()).apply()
     }
 }
-GameProfile(
-    "com.feralinteractive.hitmanabsolution_android",
-    "Hitman: Absolution",
-    1.33f,
-    0.80f,
-    true,
-    true
-)
