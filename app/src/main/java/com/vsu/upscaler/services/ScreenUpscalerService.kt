@@ -30,7 +30,8 @@ import kotlin.math.roundToInt
 /**
  * No-root experimental pipeline:
  * Android MediaProjection -> reduced-resolution ImageReader -> GLES EASU-style pass -> CAS pass.
- * The secure touch-through overlay is excluded from subsequent screenshots to avoid feedback.
+ * Output is intentionally a small floating preview. A full-screen mirrored overlay would cover
+ * the launcher/game and make it look as if the captured game frame were frozen.
  */
 class ScreenUpscalerService : Service() {
     private var projection: MediaProjection? = null
@@ -150,9 +151,12 @@ class ScreenUpscalerService : Service() {
         windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         val view = EasuCasGLSurfaceView(this)
         upscalerView = view
+        val density = resources.displayMetrics.density
+        val previewWidth = (300 * density).toInt()
+        val previewHeight = (170 * density).toInt()
         val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.MATCH_PARENT,
+            previewWidth,
+            previewHeight,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
@@ -160,8 +164,10 @@ class ScreenUpscalerService : Service() {
                 WindowManager.LayoutParams.FLAG_SECURE,
             PixelFormat.TRANSLUCENT
         ).apply {
-            gravity = Gravity.TOP or Gravity.START
-            setTitle("VSU processed display")
+            gravity = Gravity.TOP or Gravity.END
+            x = (12 * density).toInt()
+            y = (72 * density).toInt()
+            setTitle("VSU processed preview")
         }
         windowManager!!.addView(view, params)
     }
